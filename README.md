@@ -22,13 +22,15 @@ Before running anything, copy the four CSVs into `data/` as described in `data/R
 │   ├── explore.py                            # exploration: prints stats, saves figures
 │   ├── features.py                           # model features
 │   ├── model.py                              # two-stage model (LightGBM + linear market layer)
-│   └── validate.py                           # time-based backtest and baselines
+│   ├── validate.py                           # time-based backtest and baselines
+│   └── predict.py                            # final training run, writes both prediction files
 ├── reports/
 │   ├── data_notes.md                         # what I found in the data and how I cleaned it
 │   ├── validation.md                         # how I validated, and the results
 │   ├── backtest_results.csv                  # per-fold scores from src/validate.py
 │   ├── new_city_check.csv                    # unseen-city test
 │   └── figures/                              # charts from src/explore.py
+├── validation_predictions.csv                # final predictions, load_id,predicted_rate
 ├── score.py                                  # Spotter's scorer, unchanged
 └── requirements.txt
 ```
@@ -89,6 +91,29 @@ It uses coordinates instead of city names, so it handles the eight validation ci
 appear in training (holding out cities in a backtest cost only about 0.1 points of MAPE). The full
 reasoning is in [`reports/validation.md`](reports/validation.md).
 
+## Making the predictions
+
+```bash
+python -m src.predict
+```
+
+This takes about 15 seconds. It trains the final model on all 47,323 clean loads from January to
+October, then writes:
+
+- `validation_predictions.csv`: the template filled in for all 12,000 validation loads, in the same
+  order, with exactly the columns `load_id,predicted_rate`
+- `data/december_chart_inputs.csv`: the same file with its `predicted_rate` column filled in. Nothing
+  else changes. It's in `data/`, so it isn't committed, but rerunning the script recreates it.
+
+The December chart rows don't include `market_index`. For each day I use the average `market_index`
+of that day's loads in `validation.csv`, so the fixed lane sees the same market as every other load
+that day. Validation weights and missing `market_index` values are fixed with the same rules used in
+training.
+
+Quick sanity check: real Lexington to Fort Wayne dry van loads from August to October priced at
+$790–$841 for 360 miles. The model's December predictions for that lane run from $794 to $854,
+rising toward the end of the month like the earlier quarter-end months did.
+
 ## Running the scorer
 
 When both prediction files exist, run:
@@ -105,5 +130,5 @@ Spotter calculates the real validation score on their side after submission.
 - [x] Project setup: scorer added, data kept out of git
 - [x] Data exploration and cleaning
 - [x] Time-based validation and baseline
-- [ ] Final model and predictions
+- [x] Final model and predictions
 - [ ] December chart and report
