@@ -19,9 +19,15 @@ Before running anything, copy the four CSVs into `data/` as described in `data/R
 │   └── december_chart_inputs.csv             # one fixed lane, every day of December
 ├── src/
 │   ├── data.py                               # loading and cleaning rules
-│   └── explore.py                            # exploration: prints stats, saves figures
+│   ├── explore.py                            # exploration: prints stats, saves figures
+│   ├── features.py                           # model features
+│   ├── model.py                              # two-stage model (LightGBM + linear market layer)
+│   └── validate.py                           # time-based backtest and baselines
 ├── reports/
 │   ├── data_notes.md                         # what I found in the data and how I cleaned it
+│   ├── validation.md                         # how I validated, and the results
+│   ├── backtest_results.csv                  # per-fold scores from src/validate.py
+│   ├── new_city_check.csv                    # unseen-city test
 │   └── figures/                              # charts from src/explore.py
 ├── score.py                                  # Spotter's scorer, unchanged
 └── requirements.txt
@@ -55,6 +61,34 @@ In short:
 - Eight validation cities never appear in training, so the model can't rely on city names.
 - `market_index` tracked rates closely until July and much less after, which is the main risk when predicting ahead.
 
+## Validation
+
+```bash
+python -m src.validate
+```
+
+The labelled data ends in October and the loads to predict are in November and December, so I
+validate forward in time, not with a random split. Each fold trains on every month before the
+test month (Jan–Jul to Aug, Jan–Aug to Sep, Jan–Sep to Oct). Average results:
+
+| Model | MAPE | MAE |
+|---|---|---|
+| Lane median $/mile x distance | 3.70% | $87 |
+| Single LightGBM on the raw columns | 3.57% | $80 |
+| **Two-stage model (final)** | **1.63%** | **$38** |
+
+The final model works in two stages:
+
+1. **LightGBM** learns how loads differ from each other (distance, equipment, weight, pickup and
+   delivery coordinates), trained on log rate per mile with each day's average taken out.
+2. **A linear layer** adds the market and calendar effects: `market_index` relative to its day
+   and month, position in the month, and a ramp in quarter-end months. The overall price level for
+   future months is the average monthly level seen in training.
+
+It uses coordinates instead of city names, so it handles the eight validation cities that never
+appear in training (holding out cities in a backtest cost only about 0.1 points of MAPE). The full
+reasoning is in [`reports/validation.md`](reports/validation.md).
+
 ## Running the scorer
 
 When both prediction files exist, run:
@@ -70,6 +104,6 @@ Spotter calculates the real validation score on their side after submission.
 
 - [x] Project setup: scorer added, data kept out of git
 - [x] Data exploration and cleaning
-- [ ] Time-based validation and baseline
+- [x] Time-based validation and baseline
 - [ ] Final model and predictions
 - [ ] December chart and report
