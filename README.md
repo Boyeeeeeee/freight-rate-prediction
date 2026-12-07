@@ -29,7 +29,10 @@ Before running anything, copy the four CSVs into `data/` as described in `data/R
 │   ├── validation.md                         # how I validated, and the results
 │   ├── backtest_results.csv                  # per-fold scores from src/validate.py
 │   ├── new_city_check.csv                    # unseen-city test
+│   ├── december_chart.md                     # what the December chart shows and why
 │   └── figures/                              # charts from src/explore.py
+├── scorer_results/
+│   └── candidate_december.png                # December chart made by score.py
 ├── validation_predictions.csv                # final predictions, load_id,predicted_rate
 ├── score.py                                  # Spotter's scorer, unchanged
 └── requirements.txt
@@ -125,10 +128,17 @@ python score.py --predictions validation_predictions.csv --december-predictions 
 It checks both files and saves the December chart to `scorer_results/candidate_december.png`.
 Spotter calculates the real validation score on their side after submission.
 
+Both files pass the scorer. The chart is committed, and
+[`reports/december_chart.md`](reports/december_chart.md) explains its shape. Prices climb through December,
+the same quarter-end rise seen in March, June and September, with a weekly wave on top that follows
+`market_index` and peaks on Thursdays. Holidays aren't modelled because the training
+data shows no holiday effect to learn from.
+
 ## Progress
 
 - [x] Project setup: scorer added, data kept out of git
 - [x] Data exploration and cleaning
 - [x] Time-based validation and baseline
 - [x] Final model and predictions
-- [ ] December chart and report
+- [x] December chart (scorer passes)
+- [ ] Report (PDF/DOCX) and Loom script
