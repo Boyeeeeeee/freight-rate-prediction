@@ -1,0 +1,4 @@
+# Scorer (provided by Spotter)
+matplotlib>=3.8,<4
+numpy>=1.26,<3
+pandas>=2.0,<3

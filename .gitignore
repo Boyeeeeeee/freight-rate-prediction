@@ -1,0 +1,11 @@
+__pycache__/
+*.pyc
+.venv/
+venv/
+.ipynb_checkpoints/
+
+# Spotter's assessment data and brief stay out of the public repo.
+
+data/*.csv
+Freight_Rate_ML_Assessment.pdf
+
