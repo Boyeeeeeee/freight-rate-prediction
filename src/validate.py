@@ -13,7 +13,8 @@ loads. MAE is also reported with the bad labels left in, to show what they do
 to the numbers.
 
 A second check holds out 8 random cities completely, to see how the model copes
-with the 8 new cities in the validation file.
+with the 8 new cities in the validation file. Loads touching a held-out city are
+routed to the coordinates-only model, the same way the real new cities are.
 
 Run from the repo root:  python -m src.validate
 """
@@ -27,7 +28,7 @@ import pandas as pd
 
 from src.data import clean_train, fix_market_index, fix_weight, flag_rate_outliers, load_train
 from src.features import LOAD_FEATURES, build_features
-from src.model import LGBM_PARAMS, FreightRateModel
+from src.model import LGBM_PARAMS, RateModel, TwoStageModel
 
 REPORT_DIR = Path(__file__).resolve().parent.parent / "reports"
 TEST_MONTHS = [8, 9, 10]
@@ -65,24 +66,24 @@ def single_lgbm(train: pd.DataFrame, test: pd.DataFrame) -> np.ndarray:
     return np.exp(model.predict(test[cols])) * test["distance"].to_numpy()
 
 
-def two_stage(train: pd.DataFrame, test: pd.DataFrame) -> np.ndarray:
-    return FreightRateModel().fit(train).predict(test)
-
-
-def two_stage_last_month_level(train: pd.DataFrame, test: pd.DataFrame) -> np.ndarray:
-    """Same model, but carrying forward the most recent month's level instead of
-    the average. Included to justify the choice of level."""
-    model = FreightRateModel().fit(train)
-    return model.predict(test, level=float(model.month_levels.iloc[-1]))
-
-
-MODELS = {
+BASELINES = {
     "equipment $/mile": equipment_rpm_baseline,
     "lane $/mile": lane_rpm_baseline,
     "single LightGBM (raw features)": single_lgbm,
-    "two-stage, last month's level": two_stage_last_month_level,
-    "two-stage (final)": two_stage,
 }
+
+
+def model_predictions(train: pd.DataFrame, test: pd.DataFrame) -> dict[str, np.ndarray]:
+    """Predictions from every model for one fold. The coordinates-only model is
+    fitted once and scored two ways, to compare the choice of future level."""
+    out = {name: fn(train, test) for name, fn in BASELINES.items()}
+    coords = TwoStageModel().fit(train)
+    out["two-stage, coords only, last month's level"] = coords.predict(
+        test, level=float(coords.month_levels.iloc[-1])
+    )
+    out["two-stage, coords only"] = coords.predict(test)
+    out["two-stage + city names where known (final)"] = RateModel().fit(train).predict(test)
+    return out
 
 
 # ---- scoring ---------------------------------------------------------------
@@ -115,8 +116,7 @@ def run_backtest(rows: pd.DataFrame, bad: pd.Series) -> pd.DataFrame:
         test = rows.loc[month == test_month]
         is_clean = ~bad.loc[test.index].to_numpy()
         actual = test["posted_rate"].to_numpy()
-        for name, fn in MODELS.items():
-            predicted = fn(train, test)
+        for name, predicted in model_predictions(train, test).items():
             fold = scores(actual[is_clean], predicted[is_clean])
             fold["MAE $ (bad labels kept)"] = np.mean(np.abs(predicted - actual))
             results.append({"model": name, "test month": test_month, **fold})
@@ -133,7 +133,7 @@ def run_new_city_check(rows: pd.DataFrame, bad: pd.Series, seeds=(1, 2, 3)) -> p
         held_out = set(np.random.default_rng(seed).choice(cities, 8, replace=False))
         touches = clean["pickup"].isin(held_out) | clean["delivery"].isin(held_out)
         is_train = clean["date"].dt.month <= 8
-        model = FreightRateModel().fit(clean.loc[is_train & ~touches])
+        model = RateModel().fit(clean.loc[is_train & ~touches])
         for label, mask in [("loads with a new city", touches), ("loads between known cities", ~touches)]:
             test = clean.loc[~is_train & mask]
             results.append({"seed": seed, "group": label, "loads": len(test),
@@ -148,7 +148,7 @@ def main() -> None:
 
     backtest = run_backtest(rows, bad)
     summary = backtest.groupby("model", sort=False).mean(numeric_only=True).drop(columns="test month")
-    by_month = backtest.pivot(index="model", columns="test month", values="MAPE %").reindex(MODELS)
+    by_month = backtest.pivot(index="model", columns="test month", values="MAPE %").reindex(summary.index)
     print("== Backtest, average over Aug/Sep/Oct ==")
     print(summary.round(2))
     print("\n== MAPE % by test month ==")
@@ -158,8 +158,8 @@ def main() -> None:
     print("\n== New-city check (8 cities held out, test Sep-Oct) ==")
     print(cities.groupby("group")[["loads", "MAPE %", "MAE $"]].mean().round(2))
 
-    final = FreightRateModel().fit(rows.loc[~bad])
-    print("\n== Final model on all clean Jan-Oct data ==")
+    final = RateModel().fit(rows.loc[~bad]).with_cities
+    print("\n== Final model on all clean Jan-Oct data (city-name model) ==")
     print("market coefficients:")
     print(final.market_coef.round(3).to_string())
     print("monthly levels (log points):")

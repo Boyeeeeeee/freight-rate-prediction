@@ -14,7 +14,7 @@ import pandas as pd
 
 from src.data import DATA_DIR, clean_train, clean_validation, load_train, load_validation
 from src.features import build_features
-from src.model import FreightRateModel
+from src.model import RateModel
 
 ROOT = Path(__file__).resolve().parent.parent
 PREDICTIONS_PATH = ROOT / "validation_predictions.csv"
@@ -22,7 +22,7 @@ TEMPLATE_PATH = DATA_DIR / "validation_predictions_template.csv"
 DECEMBER_PATH = DATA_DIR / "december_chart_inputs.csv"
 
 
-def predict_validation(model: FreightRateModel, weight_fill: dict[str, float]) -> pd.DataFrame:
+def predict_validation(model: RateModel, weight_fill: dict[str, float]) -> pd.DataFrame:
     validation = build_features(clean_validation(load_validation(), weight_fill))
     predicted = pd.Series(model.predict(validation), index=validation["load_id"])
 
@@ -53,7 +53,7 @@ def city_coordinates(train: pd.DataFrame) -> dict[str, tuple[float, float]]:
     return {city: (row.lat, row.lon) for city, row in coords.iterrows()}
 
 
-def predict_december(model: FreightRateModel, coords: dict[str, tuple[float, float]]) -> pd.DataFrame:
+def predict_december(model: RateModel, coords: dict[str, tuple[float, float]]) -> pd.DataFrame:
     chart = pd.read_csv(DECEMBER_PATH)
     rows = chart.drop(columns="predicted_rate").copy()
     rows["date"] = pd.to_datetime(rows["date"])
@@ -76,7 +76,7 @@ def check_outputs(predictions: pd.DataFrame, december: pd.DataFrame) -> None:
 def main() -> None:
     train, weight_fill = clean_train(load_train())
     print(f"Training on {len(train):,} clean loads ({train['date'].min():%b %d} to {train['date'].max():%b %d})")
-    model = FreightRateModel().fit(build_features(train))
+    model = RateModel().fit(build_features(train))
 
     predictions = predict_validation(model, weight_fill)
     december = predict_december(model, city_coordinates(train))

@@ -1,7 +1,7 @@
 seed,group,loads,MAPE %,MAE $,RMSE $,bias %
-1,loads with a new city,2246,1.8007,41.3019,61.2872,-0.9117
-1,loads between known cities,7133,1.6733,38.4829,55.2881,-0.8818
-2,loads with a new city,2124,1.771,50.7809,72.5393,-0.673
-2,loads between known cities,7255,1.6802,35.9836,51.5694,-0.8902
-3,loads with a new city,2089,1.8383,42.1961,60.9808,-0.9286
-3,loads between known cities,7290,1.6496,37.6149,54.1913,-0.8698
+1,loads with a new city,2246,1.7712,41.0783,61.5228,-0.8874
+1,loads between known cities,7133,1.5865,36.7856,54.2706,-0.8634
+2,loads with a new city,2124,1.7537,50.747,72.7732,-0.6398
+2,loads between known cities,7255,1.5912,34.2819,50.3761,-0.8903
+3,loads with a new city,2089,1.8173,42.0124,61.1854,-0.9185
+3,loads between known cities,7290,1.5776,36.2547,53.2305,-0.8683

@@ -8,7 +8,7 @@ so the chart only shows how the model responds to the date.
 
 ## Reading the chart
 
-The prediction goes from $794 on 1 December to $854 on 31 December, a rise of about 7%. Two things drive the shape:
+The prediction goes from $804 on 1 December to $866 on 31 December, a rise of about 7%. Two things drive the shape:
 
 **An upward trend through the month.** December is a quarter-end month. In March, June and
 September, rates climbed by about 4.5% from the first of the month to the last, and the model
@@ -25,7 +25,8 @@ every 1% above). For the chart, each day's market_index is the average over that
 made up.
 
 As a check, real Dry Van loads on this lane priced at $790–$841 for 360 miles between August and
-October. The December range sits right on top of that.
+October. December starts in that range and goes a little above it by the end of the month, which is
+what the quarter-end ramp predicts.
 
 ## What the model doesn't know
 

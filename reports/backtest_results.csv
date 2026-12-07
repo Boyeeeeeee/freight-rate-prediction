@@ -2,15 +2,18 @@ model,test month,MAPE %,MAE $,RMSE $,bias %,MAE $ (bad labels kept)
 equipment $/mile,8,8.202,193.4151,292.7874,-0.1783,241.1402
 lane $/mile,8,3.81,88.1464,128.8497,1.3503,137.603
 single LightGBM (raw features),8,4.7348,93.6437,126.809,-2.4646,142.7815
-"two-stage, last month's level",8,3.1062,74.1389,97.4829,2.9874,123.7837
-two-stage (final),8,1.6103,37.9845,55.6345,1.0089,88.1336
+"two-stage, coords only, last month's level",8,3.0892,73.0973,95.8502,2.9737,122.7651
+"two-stage, coords only",8,1.5954,37.3566,54.5424,1.0028,87.5227
+two-stage + city names where known (final),8,1.5498,36.2163,52.5716,1.011,86.4455
 equipment $/mile,9,8.0917,177.8411,260.0317,-1.9852,227.3092
 lane $/mile,9,3.8031,90.661,133.0377,-0.5689,141.2902
 single LightGBM (raw features),9,3.2456,80.3765,107.985,-3.2988,131.1688
-"two-stage, last month's level",9,2.0208,46.4595,67.3666,-1.6028,97.6511
-two-stage (final),9,1.6721,38.7052,56.8864,-0.7219,89.9747
+"two-stage, coords only, last month's level",9,2.0,46.4353,67.6351,-1.5983,97.6381
+"two-stage, coords only",9,1.6444,38.3154,56.6515,-0.7188,89.6013
+two-stage + city names where known (final),9,1.5782,36.733,54.7714,-0.7144,88.0216
 equipment $/mile,10,8.0954,172.987,257.5775,-2.4343,231.3355
 lane $/mile,10,3.4942,82.0123,124.5042,-0.7087,141.8393
 single LightGBM (raw features),10,2.7211,64.9595,90.7926,-2.4486,125.1638
-"two-stage, last month's level",10,1.4246,32.6827,47.2608,-0.2906,93.3912
-two-stage (final),10,1.5954,36.2532,51.518,-0.9397,96.91
+"two-stage, coords only, last month's level",10,1.4125,32.5234,46.8081,-0.3151,93.2618
+"two-stage, coords only",10,1.5815,36.3075,51.4669,-0.9368,96.9901
+two-stage + city names where known (final),10,1.5402,35.2879,51.1837,-0.9457,95.9422

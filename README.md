@@ -21,11 +21,12 @@ Before running anything, copy the four CSVs into `data/` as described in `data/R
 │   ├── data.py                               # loading and cleaning rules
 │   ├── explore.py                            # exploration: prints stats, saves figures
 │   ├── features.py                           # model features
-│   ├── model.py                              # two-stage model (LightGBM + linear market layer)
+│   ├── model.py                              # two-stage model (LightGBM + linear market layer), routing
 │   ├── validate.py                           # time-based backtest and baselines
 │   └── predict.py                            # final training run, writes both prediction files
 ├── reports/
 │   ├── data_notes.md                         # what I found in the data and how I cleaned it
+│   ├── Freight_Rate_Report.docx              # submission report: validation approach, results, December chart
 │   ├── validation.md                         # how I validated, and the results
 │   ├── backtest_results.csv                  # per-fold scores from src/validate.py
 │   ├── new_city_check.csv                    # unseen-city test
@@ -80,19 +81,22 @@ test month (Jan–Jul to Aug, Jan–Aug to Sep, Jan–Sep to Oct). Average resul
 |---|---|---|
 | Lane median $/mile x distance | 3.70% | $87 |
 | Single LightGBM on the raw columns | 3.57% | $80 |
-| **Two-stage model (final)** | **1.63%** | **$38** |
+| Two-stage, coordinates only | 1.61% | $37 |
+| **Two-stage + city names where known (final)** | **1.56%** | **$36** |
 
-The final model works in two stages:
+The final model has two stages:
 
 1. **LightGBM** learns how loads differ from each other (distance, equipment, weight, pickup and
-   delivery coordinates), trained on log rate per mile with each day's average taken out.
+   delivery coordinates and city names). It's trained on log rate per mile with the day's market
+   effect taken out.
 2. **A linear layer** adds the market and calendar effects: `market_index` relative to its day
    and month, position in the month, and a ramp in quarter-end months. The overall price level for
    future months is the average monthly level seen in training.
 
-It uses coordinates instead of city names, so it handles the eight validation cities that never
-appear in training (holding out cities in a backtest cost only about 0.1 points of MAPE). The full
-reasoning is in [`reports/validation.md`](reports/validation.md).
+The stages are fitted in turn twice (backfitting). Eight validation cities never appear in training,
+so loads touching them go to a copy of the model trained without city names, which uses only
+coordinates. In a backtest with 8 cities held out, those loads scored 1.78% MAPE, against 1.59% for
+the rest. The full reasoning is in [`reports/validation.md`](reports/validation.md).
 
 ## Making the predictions
 
@@ -100,7 +104,7 @@ reasoning is in [`reports/validation.md`](reports/validation.md).
 python -m src.predict
 ```
 
-This takes about 15 seconds. It trains the final model on all 47,323 clean loads from January to
+This takes under a minute. It trains the final model on all 47,323 clean loads from January to
 October, then writes:
 
 - `validation_predictions.csv`: the template filled in for all 12,000 validation loads, in the same
@@ -114,8 +118,14 @@ that day. Validation weights and missing `market_index` values are fixed with th
 training.
 
 Quick sanity check: real Lexington to Fort Wayne dry van loads from August to October priced at
-$790–$841 for 360 miles. The model's December predictions for that lane run from $794 to $854,
+$790–$841 for 360 miles. The model's December predictions for that lane run from $804 to $866,
 rising toward the end of the month like the earlier quarter-end months did.
+
+## Report
+
+[`reports/Freight_Rate_Report.docx`](reports/Freight_Rate_Report.docx) is the submitted report. It
+covers the data issues, how I split and validated the data, the results table, the final model and
+the December chart. The Markdown files in `reports/` go into more detail on each part.
 
 ## Running the scorer
 
@@ -141,4 +151,6 @@ data shows no holiday effect to learn from.
 - [x] Time-based validation and baseline
 - [x] Final model and predictions
 - [x] December chart (scorer passes)
-- [ ] Report (PDF/DOCX) and Loom script
+- [x] Model improvements (backfitting, city names where known): 1.63% to 1.56% MAPE
+- [x] Report (DOCX)
+- [ ] Loom video and GitHub push

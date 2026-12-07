@@ -9,3 +9,6 @@ venv/
 data/*.csv
 Freight_Rate_ML_Assessment.pdf
 
+
+# personal notes (Loom script, walkthrough), not part of the submission
+notes/
